@@ -1,0 +1,6 @@
+{
+  "name": "Tracker Affiliate",
+  "description": "Aplikasi web mobile-first untuk menjejaki akaun affiliate, rekod video harian, sasaran komisen mingguan dan bulanan, serta analisis prestasi hook.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

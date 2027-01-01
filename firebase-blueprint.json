@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "AffiliateAccount": {
+      "title": "AffiliateAccount",
+      "description": "Akaun affiliate milik pengguna untuk platform TikTok, Shopee Video, atau Threads.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik rekod.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nama": {
+          "type": "string",
+          "description": "Nama atau handle akaun affiliate.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "description": "Platform affiliate.",
+          "enum": ["TikTok", "Shopee Video", "Threads"],
+          "maxLength": 20
+        },
+        "niche": {
+          "type": "string",
+          "description": "Niche produk utama akaun.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp penciptaan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp kemas kini terakhir."
+        }
+      },
+      "required": ["ownerId", "nama", "platform", "niche", "createdAt", "updatedAt"]
+    },
+    "VideoRecord": {
+      "title": "VideoRecord",
+      "description": "Rekod prestasi video affiliate harian termasuk hook, views, klik, jualan, dan komisen.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik rekod.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "description": "ID dokumen akaun affiliate berkaitan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountName": {
+          "type": "string",
+          "description": "Salinan nama akaun semasa direkod.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "description": "Salinan platform akaun semasa direkod.",
+          "enum": ["TikTok", "Shopee Video", "Threads"],
+          "maxLength": 20
+        },
+        "tarikh": {
+          "type": "string",
+          "description": "Tarikh siaran dalam format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "produk": {
+          "type": "string",
+          "description": "Nama produk yang dipromosikan.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kategori": {
+          "type": "string",
+          "description": "Kategori produk.",
+          "enum": [
+            "Minyak wangi",
+            "Pencuci muka",
+            "Shampoo",
+            "Makanan/Tepung",
+            "Baju kurung/Baju raya",
+            "Lain-lain"
+          ],
+          "maxLength": 40
+        },
+        "hook": {
+          "type": "string",
+          "description": "Ayat hook yang digunakan dalam video.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "views": {
+          "type": "integer",
+          "description": "Bilangan tontonan video."
+        },
+        "klik": {
+          "type": "integer",
+          "description": "Bilangan klik atau tambah ke troli."
+        },
+        "jualan": {
+          "type": "integer",
+          "description": "Bilangan unit atau pesanan terjual."
+        },
+        "komisen": {
+          "type": "number",
+          "description": "Jumlah komisen dalam RM."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp penciptaan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp kemas kini terakhir."
+        }
+      },
+      "required": [
+        "ownerId",
+        "accountId",
+        "accountName",
+        "platform",
+        "tarikh",
+        "produk",
+        "kategori",
+        "hook",
+        "views",
+        "klik",
+        "jualan",
+        "komisen",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/AffiliateAccount" },
+      "description": "Senarai akaun affiliate peribadi bagi setiap pengguna."
+    },
+    "/users/{userId}/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoRecord" },
+      "description": "Rekod video dan komisen affiliate peribadi bagi setiap pengguna."
+    }
+  }
+}

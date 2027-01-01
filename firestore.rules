@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidPlatform(p) {
+      return p in ['TikTok', 'Shopee Video', 'Threads'];
+    }
+
+    function isValidCategory(c) {
+      return c in [
+        'Minyak wangi',
+        'Pencuci muka',
+        'Shampoo',
+        'Makanan/Tepung',
+        'Baju kurung/Baju raya',
+        'Lain-lain'
+      ];
+    }
+
+    function isValidDateString(d) {
+      return d is string
+        && d.size() == 10
+        && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNonNegInt(n, maxVal) {
+      return n is int && n >= 0 && n <= maxVal;
+    }
+
+    function isNonNegNumber(n, maxVal) {
+      return (n is int || n is float) && n >= 0 && n <= maxVal;
+    }
+
+    // Validation Blueprints
+    function isValidAccount(data) {
+      return data.keys().hasAll(['ownerId', 'nama', 'platform', 'niche', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'nama', 'platform', 'niche', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.nama is string
+        && data.nama.size() >= 1
+        && data.nama.size() <= 80
+        && data.platform is string
+        && isValidPlatform(data.platform)
+        && data.niche is string
+        && data.niche.size() >= 1
+        && data.niche.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'ownerId', 'accountId', 'accountName', 'platform',
+          'tarikh', 'produk', 'kategori', 'hook',
+          'views', 'klik', 'jualan', 'komisen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'accountId', 'accountName', 'platform',
+          'tarikh', 'produk', 'kategori', 'hook',
+          'views', 'klik', 'jualan', 'komisen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.accountId is string
+        && isValidId(data.accountId)
+        && data.accountName is string
+        && data.accountName.size() >= 1
+        && data.accountName.size() <= 80
+        && data.platform is string
+        && isValidPlatform(data.platform)
+        && isValidDateString(data.tarikh)
+        && data.produk is string
+        && data.produk.size() >= 1
+        && data.produk.size() <= 120
+        && data.kategori is string
+        && isValidCategory(data.kategori)
+        && data.hook is string
+        && data.hook.size() >= 1
+        && data.hook.size() <= 240
+        && isNonNegInt(data.views, 1000000000)
+        && isNonNegInt(data.klik, 100000000)
+        && isNonNegInt(data.jualan, 10000000)
+        && isNonNegNumber(data.komisen, 10000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User Accounts Subcollection
+    match /users/{userId}/accounts/{accountId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(accountId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(accountId)
+        && isValidAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(accountId)
+        && isValidAccount(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'platform', 'niche', 'updatedAt']);
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(accountId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // User Video Records Subcollection
+    match /users/{userId}/videos/{videoId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(videoId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId));
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().accountId == existing().accountId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountName', 'platform', 'tarikh', 'produk', 'kategori',
+              'hook', 'views', 'klik', 'jualan', 'komisen', 'updatedAt'
+            ]))
+          ||
+          (incoming().accountId != existing().accountId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountId', 'accountName', 'platform', 'tarikh', 'produk',
+              'kategori', 'hook', 'views', 'klik', 'jualan', 'komisen', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId)))
+        );
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(videoId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
