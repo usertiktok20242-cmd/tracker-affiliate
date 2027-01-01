@@ -2,6 +2,7 @@ const CACHE_PREFIX = 'tracker-affiliate-pwa-';
 const CACHE_NAME = CACHE_PREFIX + 'v1';
 const CORE_FILES = [
   '/manifest.webmanifest',
+  '/manifest.json',
   '/favicon.ico',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
